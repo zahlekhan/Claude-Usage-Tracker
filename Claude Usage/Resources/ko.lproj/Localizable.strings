@@ -1354,3 +1354,9 @@
 "error.gemini_unsupported_account" = "Google은 더 이상 Gemini CLI를 통해 이 계정을 지원하지 않습니다";
 "error.gemini_unsupported_account.suggestion" = "개인, AI Pro 및 Ultra 계정은 Google Antigravity 프로필로 Gemini 할당량을 추적할 수 있습니다.";
 "error.gemini_unexpected_response" = "Gemini 할당량 서비스의 예기치 않은 응답";
+
+// Devin Desktop
+"setup.choose_provider.devin_hint" = "캐시된 할당량 사용률";
+"devin.source" = "캐시된 할당량 사용률 · Devin Desktop → Plan Info";
+"devin.unavailable" = "Devin Desktop에서 Plan Info를 열고 여기서 새로 고치세요. 현재 유효한 할당량만 지원합니다.";
+"devin.multiple" = "캐시된 계정이 여러 개라서 활성 계정을 확인할 수 없습니다.";

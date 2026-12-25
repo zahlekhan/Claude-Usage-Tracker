@@ -1343,3 +1343,9 @@
 "error.gemini_unsupported_account" = "Google больше не обслуживает эту учётную запись через Gemini CLI";
 "error.gemini_unsupported_account.suggestion" = "Личные учётные записи, AI Pro и Ultra могут отслеживать квоту Gemini с помощью профиля Google Antigravity.";
 "error.gemini_unexpected_response" = "Неожиданный ответ от службы квот Gemini";
+
+// Devin Desktop
+"setup.choose_provider.devin_hint" = "Расход квоты из кеша";
+"devin.source" = "Расход квоты из кеша · Devin Desktop → Plan Info";
+"devin.unavailable" = "Откройте Plan Info в Devin Desktop и обновите данные здесь. Поддерживаются только текущие квоты.";
+"devin.multiple" = "В кеше несколько аккаунтов. Невозможно определить активный.";

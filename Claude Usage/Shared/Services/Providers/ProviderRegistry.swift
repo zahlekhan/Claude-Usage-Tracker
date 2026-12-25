@@ -111,6 +111,29 @@ enum ProviderRegistry {
             secondaryWindowLabelKey: "usage.window.weekly",
             setupHintKey: "setup.choose_provider.muse_hint"
         ),
+        .devin: ProviderDescriptor(
+            id: .devin,
+            displayName: "Devin",
+            logoAssetName: "ProviderLogoDevin",
+            logoSystemSymbolFallback: "d.circle.fill",
+            statusPageURL: nil,
+            capabilities: ProviderCapabilities(
+                tokenCounts: false,
+                perModelBreakdown: false,
+                consoleBilling: false,
+                cliAccountSync: false,
+                autoStartSession: false,
+                overageChecks: false,
+                personalSpend: false,
+                credits: false,
+                profileSwitching: .none
+            ),
+            credentialSections: [.devinAccount],
+            toolSections: [],
+            primaryWindowLabelKey: "usage.window.daily",
+            secondaryWindowLabelKey: "usage.window.weekly",
+            setupHintKey: "setup.choose_provider.devin_hint"
+        ),
         .grok: ProviderDescriptor(
             id: .grok,
             displayName: "Grok",
@@ -180,6 +203,8 @@ enum ProviderRegistry {
             return AntigravityUsageProvider.shared
         case .muse:
             return MuseUsageProvider.shared
+        case .devin:
+            return DevinUsageProvider.shared
         case .grok:
             return GrokUsageProvider.shared
         case .gemini:

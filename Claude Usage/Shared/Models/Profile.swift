@@ -292,6 +292,8 @@ struct Profile: Codable, Identifiable, Equatable {
             return codexCredentialsJSON != nil || CodexAuthService.shared.authFileExists()
         case .antigravity:
             return AntigravityCLILocator.shared.cachedExecutable() != nil
+        case .devin:
+            return DevinUsageProvider.shared.isAvailable
         case .muse:
             return MuseCLIService.shared.isInstalled()
         case .grok:
@@ -316,6 +318,8 @@ struct Profile: Codable, Identifiable, Equatable {
             return codexCredentialsJSON != nil || CodexAuthService.shared.authFileExists()
         case .antigravity:
             return AntigravityCLILocator.shared.cachedExecutable() != nil
+        case .devin:
+            return DevinUsageProvider.shared.isAvailable
         case .muse:
             return MuseCLIService.shared.isInstalled()
         case .grok, .gemini:

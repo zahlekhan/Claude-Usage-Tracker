@@ -1345,3 +1345,9 @@
 "error.gemini_unsupported_account" = "Google non supporta più questo account tramite la Gemini CLI";
 "error.gemini_unsupported_account.suggestion" = "Gli account personali, AI Pro e Ultra possono monitorare la quota di Gemini con un profilo Google Antigravity.";
 "error.gemini_unexpected_response" = "Risposta inattesa dal servizio di quota di Gemini";
+
+// Devin Desktop
+"setup.choose_provider.devin_hint" = "Quota utilizzata in cache";
+"devin.source" = "Quota utilizzata in cache · Devin Desktop → Plan Info";
+"devin.unavailable" = "Apri Plan Info in Devin Desktop e aggiorna qui. Sono supportate solo le quote in corso.";
+"devin.multiple" = "Più account in cache. Impossibile identificare quello attivo.";

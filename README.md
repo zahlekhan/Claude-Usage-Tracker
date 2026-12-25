@@ -47,9 +47,14 @@
 | **Google Gemini** | Daily quota for each Gemini model | The Gemini CLI's Google login; Code Assist Standard / Enterprise and Workspace accounts |
 | **xAI Grok** (SuperGrok) | Weekly quota, several accounts with one Grok home each | The signed-in Grok CLI |
 | **Google Antigravity** | Claude & GPT and Gemini model groups (5-hour and weekly) | The signed-in `agy` CLI |
+| **Devin Desktop** | Daily and weekly quota used and reset times, where visible | Locally cached Plan Info for one quota account |
 | **Meta Muse Code** | 5-hour window and weekly allowance | The signed-in `muse` CLI |
 
 None of these reads spends quota: the app never sends a prompt, and CLI logins are read, not copied. If Google doesn't serve your account through the Gemini CLI (this can be the case for personal, AI Pro and Ultra accounts), an Antigravity profile reports Gemini model quota too.
+
+### Devin Desktop
+
+Sign in to Devin Desktop and open **Plan Info**, then choose **Devin** in setup or when adding a profile. The tracker reads the local Plan Info snapshot in read-only mode. Refresh rereads that snapshot. If the numbers lag, reopen Plan Info in Devin Desktop and refresh the tracker. Only visible windows with a future reset are shown. Multiple cached accounts and enterprise ACU billing are unsupported. The CLI alone does not populate this cache.
 
 ## Install
 

@@ -10,6 +10,7 @@ enum SetupMode {
     case manualSetup
     case codexSetup
     case antigravitySetup
+    case devinSetup
     case museSetup
     case grokSetup(profileID: UUID, initialHomePath: String)
     case geminiSetup
@@ -66,6 +67,8 @@ struct SetupWizardView: View {
                         setupMode = .codexSetup
                     case .antigravity:
                         setupMode = .antigravitySetup
+                    case .devin:
+                        setupMode = .devinSetup
                     case .muse:
                         setupMode = .museSetup
                     case .gemini:
@@ -123,6 +126,14 @@ struct SetupWizardView: View {
                 },
                 onBack: { setupMode = .chooseProvider }
             )
+
+        case .devinSetup:
+            DevinAccountView(onDone: {
+                applyProvider(.devin)
+                NotificationCenter.default.post(name: .credentialsChanged, object: nil)
+                dismiss()
+            }, onBack: { setupMode = .chooseProvider })
+            .frame(width: 580, height: 680)
 
         case .museSetup:
             MuseSetupView(

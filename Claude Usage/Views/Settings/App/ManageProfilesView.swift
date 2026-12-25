@@ -737,7 +737,7 @@ struct CreateProfileSheet: View {
 
                 // Provider cards from the registry — new providers appear here
                 // automatically once registered.
-                HStack(spacing: 8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 8) {
                     // A provider that allows one profile is offered only until it has one
                     ForEach(Provider.allCases.filter { provider in
                         provider.descriptor.capabilities.profileSwitching.allowsMultipleProfiles

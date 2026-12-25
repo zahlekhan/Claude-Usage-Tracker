@@ -1331,3 +1331,9 @@
 "error.gemini_unsupported_account" = "Google 已不再透過 Gemini CLI 為此帳戶提供服務";
 "error.gemini_unsupported_account.suggestion" = "個人、AI Pro 和 Ultra 帳戶可以使用 Google Antigravity 設定檔追蹤 Gemini 配額。";
 "error.gemini_unexpected_response" = "Gemini 配額服務傳回非預期的回應";
+
+// Devin Desktop
+"setup.choose_provider.devin_hint" = "快取的額度使用率";
+"devin.source" = "快取的額度使用率 · Devin Desktop → Plan Info";
+"devin.unavailable" = "在 Devin Desktop 開啟 Plan Info，然後在此重新整理。僅支援目前有效的額度。";
+"devin.multiple" = "快取中有多個帳號，無法判斷使用中的帳號。";

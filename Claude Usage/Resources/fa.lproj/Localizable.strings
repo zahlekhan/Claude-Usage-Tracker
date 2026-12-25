@@ -1343,3 +1343,9 @@
 "error.gemini_unsupported_account" = "Google دیگر این حساب را از طریق Gemini CLI پشتیبانی نمی‌کند";
 "error.gemini_unsupported_account.suggestion" = "حساب‌های شخصی، AI Pro و Ultra می‌توانند سهمیهٔ Gemini را با یک نمایهٔ Google Antigravity پیگیری کنند.";
 "error.gemini_unexpected_response" = "پاسخ غیرمنتظره از سرویس سهمیهٔ Gemini";
+
+// Devin Desktop
+"setup.choose_provider.devin_hint" = "مصرف سهمیه از حافظهٔ پنهان";
+"devin.source" = "مصرف سهمیه از حافظهٔ پنهان · Devin Desktop → Plan Info";
+"devin.unavailable" = "در Devin Desktop بخش Plan Info را باز کنید و اینجا بازخوانی کنید. فقط سهمیه‌های جاری پشتیبانی می‌شوند.";
+"devin.multiple" = "چند حساب در حافظهٔ پنهان وجود دارد. تشخیص حساب فعال ممکن نیست.";

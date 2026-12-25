@@ -1343,3 +1343,9 @@
 "error.gemini_unsupported_account" = "Google không còn phục vụ tài khoản này qua Gemini CLI";
 "error.gemini_unsupported_account.suggestion" = "Tài khoản cá nhân, AI Pro và Ultra có thể theo dõi hạn mức Gemini bằng hồ sơ Google Antigravity.";
 "error.gemini_unexpected_response" = "Phản hồi không mong đợi từ dịch vụ hạn mức Gemini";
+
+// Devin Desktop
+"setup.choose_provider.devin_hint" = "Hạn mức đã dùng trong bộ nhớ đệm";
+"devin.source" = "Hạn mức đã dùng trong bộ nhớ đệm · Devin Desktop → Plan Info";
+"devin.unavailable" = "Mở Plan Info trong Devin Desktop rồi làm mới tại đây. Chỉ hỗ trợ hạn mức hiện tại.";
+"devin.multiple" = "Có nhiều tài khoản trong bộ nhớ đệm. Không thể xác định tài khoản đang dùng.";
