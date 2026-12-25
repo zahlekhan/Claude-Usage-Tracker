@@ -1346,8 +1346,7 @@
 "error.gemini_unsupported_account.suggestion" = "Private Konten sowie AI-Pro- und Ultra-Konten können das Gemini-Kontingent mit einem Google-Antigravity-Profil verfolgen.";
 "error.gemini_unexpected_response" = "Unerwartete Antwort vom Gemini-Kontingentdienst";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "Gespeicherter Kontingentverbrauch";
-"devin.source" = "Gespeicherter Kontingentverbrauch · Devin Desktop → Plan Info";
-"devin.unavailable" = "Öffne die Planinformationen in Devin Desktop und aktualisiere hier. Nur aktuelle Kontingente werden unterstützt.";
-"devin.multiple" = "Mehrere Konten gespeichert. Das aktive Konto kann nicht ermittelt werden.";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "Aktueller Verbrauch";
+"devin.source" = "Aktueller Verbrauch · Devin CLI /usage";
+"devin.unavailable" = "Prüfe deine Devin-CLI-Anmeldung, führe /usage aus und versuche es erneut.";

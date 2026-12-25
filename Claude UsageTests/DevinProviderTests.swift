@@ -1,63 +1,75 @@
 import XCTest
-import SQLite3
 @testable import Claude_Usage
 
 @MainActor
 final class DevinProviderTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func parse(_ fields: String) throws -> ClaudeUsage {
-        let json = #"{"billingStrategy":"quota","planName":"Max","quota":{\#(fields)}} "#
-        return try DevinUsageProvider.usage(from: Data(json.utf8), now: now)
-    }
-
-    func testDailyAndWeekly() throws {
-        let usage = try parse(#""dailyRemainingPercent":76.5,"dailyResetAtUnix":1800003600,"weeklyRemainingPercent":0,"weeklyResetAtUnix":1800086400"#)
-        XCTAssertEqual(usage.quotas.map(\.window), [.daily, .weekly])
-        XCTAssertEqual(usage.sessionPercentage, 23.5)
-        XCTAssertEqual(usage.weeklyPercentage, 100)
-        XCTAssertEqual(usage.quotas.first?.resetTime, now.addingTimeInterval(3600))
-        XCTAssertNil(usage.knownSessionResetTime)
-        XCTAssertEqual(usage.knownWeeklyResetTime, now.addingTimeInterval(86400))
-        XCTAssertEqual(usage.sessionLimit + usage.weeklyLimit, 0)
+    func testWeeklyOnly() throws {
+        let usage = try DevinUsageProvider.usage(from: """
+        Max · 90% remaining (resets in 1d 12h)
+        Fetching account usage…
+        Usage
+         Weekly ■■■■■■■■■■■■■■■■■■■■  10% used · resets in 1d 12h
+         Extra usage balance $10.00
+        """, now: now)
         XCTAssertEqual(usage.planType, "Max")
-    }
-
-    func testHiddenOrExpiredWindows() throws {
-        let usage = try parse(#""hideDailyQuota":true,"dailyRemainingPercent":100,"dailyResetAtUnix":1800003600,"weeklyRemainingPercent":100,"weeklyResetAtUnix":1800086400"#)
         XCTAssertFalse(usage.hasSessionLimit)
         XCTAssertTrue(usage.hasWeeklyLimit)
         XCTAssertEqual(usage.quotas.map(\.window), [.weekly])
-        XCTAssertEqual(usage.weeklyPercentage, 0)
-        XCTAssertThrowsError(try parse(#""weeklyRemainingPercent":85,"weeklyResetAtUnix":1800000000"#))
-        for value in ["false", "null", "-1", "101", #""25""#] {
-            XCTAssertThrowsError(try parse(#""dailyRemainingPercent":\#(value),"dailyResetAtUnix":1800003600"#))
+        XCTAssertEqual(usage.weeklyPercentage, 10)
+        XCTAssertEqual(usage.knownWeeklyResetTime, now.addingTimeInterval(129600))
+        XCTAssertEqual(usage.sessionLimit + usage.weeklyLimit, 0)
+    }
+
+    func testDailyAndWeekly() throws {
+        let usage = try DevinUsageProvider.usage(from: "Fetching account usage…\r Daily ■ 23.5% used · resets in 42m\r Weekly ■ 100% used", now: now)
+        XCTAssertEqual(usage.quotas.map(\.window), [.daily, .weekly])
+        XCTAssertEqual(usage.sessionPercentage, 23.5)
+        XCTAssertEqual(usage.weeklyPercentage, 100)
+        XCTAssertEqual(usage.quotas.first?.resetTime, now.addingTimeInterval(2520))
+        XCTAssertNil(usage.knownSessionResetTime)
+        XCTAssertNil(usage.knownWeeklyResetTime)
+    }
+
+    func testNoGuessFromStatusOrMalformedOutput() {
+        for text in ["Max · 90% remaining", "Weekly 0% used", "Fetching account usage…\nWeekly ■ 101% used"] {
+            XCTAssertThrowsError(try DevinUsageProvider.usage(from: text))
         }
     }
 
-    func testDesktopDatabase() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: url) }
-        var db: OpaquePointer?
-        XCTAssertEqual(sqlite3_open(url.path, &db), SQLITE_OK)
-        defer { sqlite3_close(db) }
-        let reset = Int(Date().timeIntervalSince1970) + 3600
-        let sql = """
-        CREATE TABLE ItemTable (key TEXT, value BLOB);
-        INSERT INTO ItemTable VALUES ('unrelated','invalid');
-        INSERT INTO ItemTable VALUES ('windsurf.reactSettings.cachedPlanInfoData:test',
-          '{"billingStrategy":"quota","quota":{"weeklyRemainingPercent":30,"weeklyResetAtUnix":\(reset)}}');
-        """
-        XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
-        let reader = DevinUsageProvider(database: url)
-        let usage = try await reader.read()
-        XCTAssertEqual(usage.weeklyPercentage, 70)
-        XCTAssertEqual(sqlite3_exec(db, "INSERT INTO ItemTable VALUES ('windsurf.reactSettings.cachedPlanInfoData:other','{}')", nil, nil, nil), SQLITE_OK)
+    func testOnlySubmitSelectedBuiltin() {
+        let step = DevinUsageProvider.steps[1]
+        XCTAssertFalse(step.matches("/usage"))
+        XCTAssertFalse(step.matches("┃ /custom  Show session usage of credits / ACUs"))
+        XCTAssertTrue(step.matches("┃ /usage     Show session usage of credits / ACUs"))
+    }
+
+    func testInteractiveQuotaRead() async throws {
+        // A fake CLI waits for the expected keystrokes in raw terminal mode.
+        let script = #"""
+        /bin/stty raw -echo
+        printf 'Max · 90%% remaining (resets in 1d 12h)'
+        test "$(/bin/dd bs=1 count=6 2>/dev/null)" = "/usage" || exit 1
+        printf '┃ /usage    Show session usage of credits / ACUs'
+        /bin/dd bs=1 count=1 >/dev/null 2>&1
+        printf 'Fetching account usage…\rWeekly ■ 10%% used · resets in 1d 12h\rExtra usage balance'
+        /bin/dd bs=1 count=1 >/dev/null 2>&1
+        """#
+        let text = try await AntigravityProcessRunner.runTerminal(
+            executable: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", script],
+            steps: DevinUsageProvider.steps, timeout: 5)
+        XCTAssertEqual(try DevinUsageProvider.usage(from: text).weeklyPercentage, 10)
+    }
+
+    func testUnrecognizedMenuTimesOut() async throws {
         do {
-            _ = try await reader.read()
-            XCTFail("Ambiguous snapshots should fail")
-        } catch {
-            XCTAssertEqual((error as? AppError)?.message, "devin.multiple".localized)
+            _ = try await AntigravityProcessRunner.runTerminal(
+                executable: URL(fileURLWithPath: "/bin/cat"), arguments: [],
+                steps: DevinUsageProvider.steps, timeout: 0.25)
+            XCTFail("Expected the terminal deadline to fire")
+        } catch AntigravityProcessRunner.RunError.ioFailed(let code) {
+            XCTAssertEqual(code, ETIMEDOUT)
         }
     }
 }

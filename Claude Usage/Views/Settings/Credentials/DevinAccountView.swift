@@ -10,7 +10,7 @@ struct DevinAccountView: View {
     var body: some View {
         VStack(spacing: 18) {
             ProviderLogoView(provider: .devin, size: 36)
-            Text("Devin Desktop").font(.title2.bold())
+            Text("Devin CLI").font(.title2.bold())
             Text("devin.source".localized)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

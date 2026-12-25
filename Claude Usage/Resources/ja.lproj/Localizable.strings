@@ -1346,8 +1346,7 @@
 "error.gemini_unsupported_account.suggestion" = "個人、AI Pro、Ultraアカウントは、Google AntigravityプロファイルでGeminiのクォータを追跡できます。";
 "error.gemini_unexpected_response" = "Geminiクォータサービスから予期しない応答";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "保存済みの利用率";
-"devin.source" = "保存済みの利用率 · Devin Desktop → Plan Info";
-"devin.unavailable" = "Devin Desktop で Plan Info を開き、ここで更新してください。有効な利用枠のみ対応しています。";
-"devin.multiple" = "複数のアカウントが保存されているため、使用中のアカウントを特定できません。";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "現在の利用率";
+"devin.source" = "現在の利用率 · Devin CLI /usage";
+"devin.unavailable" = "Devin CLI のログインを確認し、/usage を実行してから再試行してください。";

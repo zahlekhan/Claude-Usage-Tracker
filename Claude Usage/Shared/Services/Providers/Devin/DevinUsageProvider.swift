@@ -1,108 +1,109 @@
 import Foundation
-import SQLite3
 
-/// Read only Devin Desktop's Plan Info snapshot. No CLI sessions or account tokens.
-struct DevinUsageProvider: UsageProviderService {
+/// Read the signed-in CLI's built-in account panel. The Desktop Plan Info
+/// snapshot can stay at 100% remaining even after substantial CLI usage.
+final class DevinUsageProvider: UsageProviderService {
     static let shared = DevinUsageProvider()
     let provider: Provider = .devin
-    var database = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/Devin/User/globalStorage/state.vscdb")
+    private var pending: Task<ClaudeUsage, Error>?
 
-    var isAvailable: Bool { FileManager.default.isReadableFile(atPath: database.path) }
-
-    func hasCredentials(for profile: Profile) -> Bool { isAvailable }
-
-    func fetchUsage(for profile: Profile) async throws -> ClaudeUsage {
-        try await read()
+    private var executable: URL? {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let paths = ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "\(home)/bin"]
+            + (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map(String.init)
+        return paths.filter { $0.hasPrefix("/") }.map { URL(fileURLWithPath: $0).appendingPathComponent("devin") }
+            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
+
+    var isAvailable: Bool { executable != nil }
+    func hasCredentials(for profile: Profile) -> Bool { isAvailable }
+    func fetchUsage(for profile: Profile) async throws -> ClaudeUsage { try await read() }
 
     func read() async throws -> ClaudeUsage {
-        switch await Self.snapshot(at: database) {
-        case .single(let data): return try Self.usage(from: data)
-        case .multiple:
-            throw AppError(code: .apiInvalidResponse, message: "devin.multiple".localized)
-        case .unavailable: throw Self.unavailable
+        if let pending { return try await pending.value }
+        guard let executable else { throw Self.unavailable }
+        let task = Task {
+            let text: String
+            do {
+                text = try await AntigravityProcessRunner.runTerminal(
+                    executable: executable,
+                    arguments: ["--process-model", "in-process", "--respect-workspace-trust", "false"],
+                    steps: Self.steps, timeout: 20)
+            } catch {
+                // Never log the transcript, which can contain personal information.
+                throw Self.unavailable
+            }
+            return try Self.usage(from: text)
         }
+        pending = task
+        defer { pending = nil }
+        return try await task.value
     }
 
-    private enum Snapshot: Sendable {
-        case single(Data), multiple, unavailable
-    }
-
-    @concurrent
-    private static func snapshot(at database: URL) async -> Snapshot {
-        var db: OpaquePointer?
-        defer { sqlite3_close(db) }
-        guard sqlite3_open_v2(database.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-            return .unavailable
-        }
-        sqlite3_busy_timeout(db, 500)
-        // Never choose between multiple cached accounts by row order.
-        let sql = """
-            SELECT json_object('planName', json_extract(value, '$.planName'),
-                               'billingStrategy', json_extract(value, '$.billingStrategy'),
-                               'quota', json_extract(value, '$.quota'))
-            FROM ItemTable WHERE key GLOB 'windsurf.reactSettings.cachedPlanInfoData:*' LIMIT 2
-            """
-        var statement: OpaquePointer?
-        defer { sqlite3_finalize(statement) }
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
-              sqlite3_step(statement) == SQLITE_ROW,
-              let bytes = sqlite3_column_blob(statement, 0) else { return .unavailable }
-        let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 0)))
-        switch sqlite3_step(statement) {
-        case SQLITE_DONE: return .single(data)
-        case SQLITE_ROW: return .multiple
-        default: return .unavailable
-        }
+    nonisolated static var steps: [AntigravityProcessRunner.TerminalStep] {
+        [
+            .init(matches: { $0.contains("remaining (resets in") || $0.contains("state=idle:app=devin") },
+                  input: "/usage"),
+            // Never press Return on text that could be interpreted as a prompt.
+            .init(matches: { $0.range(of: #"┃[ \t]+/usage[ \t]+Show session usage of credits / ACUs"#,
+                                      options: .regularExpression) != nil }, input: "\r"),
+            .init(matches: { $0.contains("Fetching account usage") && $0.contains("% used")
+                && ($0.contains("Extra usage balance") || $0.contains("No usage yet in this session")
+                    || $0.contains("state=idle:app=devin")) }, input: "\u{04}")
+        ]
     }
 
     private static var unavailable: AppError {
-        AppError(code: .apiInvalidResponse, message: "devin.unavailable".localized, isRecoverable: true)
+        AppError(code: .apiInvalidResponse, message: "devin.unavailable".localized)
     }
 
-    static func usage(from data: Data, now: Date = Date()) throws -> ClaudeUsage {
-        guard let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              info["billingStrategy"] as? String == "quota",
-              let quota = info["quota"] as? [String: Any] else { throw unavailable }
-
+    static func usage(from text: String, now: Date = Date()) throws -> ClaudeUsage {
+        guard let marker = text.range(of: "Fetching account usage") else { throw unavailable }
+        let panel = text[marker.upperBound...]
         var usage = ClaudeUsage.empty
-        usage.planType = info["planName"] as? String
         usage.weeklyLimit = 0
         usage.hasSessionLimit = false
         usage.hasWeeklyLimit = false
         usage.sessionResetKnown = false
         usage.weeklyResetKnown = false
         usage.lastUpdated = now
-
-        func number(_ key: String) -> Double? {
-            guard let n = quota[key] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
-            return n.doubleValue
+        if let plan = text.firstMatch(of: #/\b(Max|Pro|Teams|Free) +· +[0-9.]+% remaining/#) {
+            usage.planType = String(plan.1)
         }
-
-        for window in [UsageQuota.Window.daily, .weekly] {
-            let name = window.rawValue
-            guard quota["hide\(name.capitalized)Quota"] as? Bool != true,
-                  let remaining = number(name + "RemainingPercent"), (0...100).contains(remaining),
-                  let reset = number(name + "ResetAtUnix"), reset > now.timeIntervalSince1970,
-                  reset <= now.timeIntervalSince1970 + (window == .daily ? 2 : 8) * 86400 else { continue }
-            let date = Date(timeIntervalSince1970: reset)
-            let used = 100 - remaining
-            usage.quotas.append(UsageQuota(id: "devin-" + name, titleKey: "Devin",
-                                           window: window, usedPercentage: used, resetTime: date))
+        for line in panel.split(whereSeparator: \.isNewline) {
+            guard let row = line.firstMatch(of: #/^\s*(Daily|Weekly)\s+[^0-9%]*([0-9]+(?:\.[0-9]+)?)% used\b/#),
+                  let used = Double(row.2), (0...100).contains(used) else { continue }
+            let window: UsageQuota.Window = row.1 == "Daily" ? .daily : .weekly
+            guard !usage.quotas.contains(where: { $0.window == window }) else { continue }
+            let reset = resetDate(line, now: now)
+            usage.quotas.append(UsageQuota(id: "devin-" + window.rawValue, titleKey: "Devin",
+                                           window: window, usedPercentage: used, resetTime: reset))
             if window == .daily {
                 usage.hasSessionLimit = true
                 usage.sessionPercentage = used
                 // Only the daily quota row knows the correct pace, unlike the 5h slot.
-                usage.sessionResetTime = date
+                if let reset { usage.sessionResetTime = reset }
             } else {
                 usage.hasWeeklyLimit = true
                 usage.weeklyPercentage = used
-                usage.weeklyResetTime = date
-                usage.weeklyResetKnown = true
+                if let reset {
+                    usage.weeklyResetTime = reset
+                    usage.weeklyResetKnown = true
+                }
             }
         }
         guard !usage.quotas.isEmpty else { throw unavailable }
         return usage
+    }
+
+    private static func resetDate(_ line: Substring, now: Date) -> Date? {
+        guard let match = line.firstMatch(of: #/resets in ((?:[0-9]+[dhms] *)+)\s*$/#) else { return nil }
+        let units: [Substring: Double] = ["d": 86400, "h": 3600, "m": 60, "s": 1]
+        var seconds = 0.0
+        for part in match.1.matches(of: #/([0-9]+)([dhms])/#) {
+            guard let n = Double(part.1), let scale = units[part.2] else { return nil }
+            seconds += n * scale
+        }
+        return seconds > 0 && seconds <= 604800 ? now.addingTimeInterval(seconds) : nil
     }
 }

@@ -196,3 +196,90 @@ nonisolated enum AntigravityProcessRunner {
         }
     }
 }
+
+extension AntigravityProcessRunner {
+    /// A terminal-only CLI can require a series of confirmed UI states. Never
+    /// send the next key until its predicate matches output from this step.
+    struct TerminalStep: Sendable {
+        let matches: @Sendable (String) -> Bool
+        let input: String
+    }
+
+    @concurrent
+    static func runTerminal(executable: URL, arguments: [String], steps: [TerminalStep],
+                            timeout: TimeInterval) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                continuation.resume(with: Result {
+                    try terminalBlocking(executable, arguments, steps, timeout)
+                })
+            }
+        }
+    }
+
+    private static func terminalBlocking(_ executable: URL, _ arguments: [String],
+                                         _ steps: [TerminalStep], _ timeout: TimeInterval) throws -> String {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        var master: Int32 = -1, slave: Int32 = -1
+        var size = winsize(ws_row: 48, ws_col: 160, ws_xpixel: 0, ws_ypixel: 0)
+        guard openpty(&master, &slave, nil, nil, &size) == 0 else { throw RunError.ioFailed(errno) }
+        defer { close(master) }
+        let terminal = FileHandle(fileDescriptor: slave, closeOnDealloc: true)
+        defer { try? terminal.close() }
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        process.currentDirectoryURL = folder
+        process.environment = ProcessInfo.processInfo.environment.merging(["TERM": "xterm-256color"]) { _, v in v }
+        process.standardInput = terminal
+        process.standardOutput = terminal
+        process.standardError = terminal
+        let exit = Pipe()
+        defer {
+            try? exit.fileHandleForReading.close()
+            try? exit.fileHandleForWriting.close()
+        }
+        process.terminationHandler = { _ in try? exit.fileHandleForWriting.close() }
+        try process.run()
+        try? terminal.close()
+        let exitFD = exit.fileHandleForReading.fileDescriptor
+        defer {
+            stop(process, exitFD: exitFD)
+            process.waitUntilExit()
+        }
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        var buffer = [UInt8](repeating: 0, count: 32768)
+        var fds = [master, exitFD].map { pollfd(fd: $0, events: Int16(POLLIN), revents: 0) }
+        var output = ""
+        var transcript = ""
+        for step in steps {
+            var data = Data()
+            while true {
+                let remaining = deadline - ProcessInfo.processInfo.systemUptime
+                guard remaining > 0 else { throw RunError.ioFailed(ETIMEDOUT) }
+                let ready = poll(&fds, 2, Int32(ceil(remaining * 1000)))
+                if ready < 0 && errno == EINTR { continue }
+                guard ready > 0, fds[0].revents != 0 else { throw RunError.ioFailed(ready == 0 ? ETIMEDOUT : EIO) }
+                let n = buffer.withUnsafeMutableBytes { Darwin.read(master, $0.baseAddress, $0.count) }
+                if n < 0 && errno == EINTR { continue }
+                guard n > 0, data.count + n <= 256 * 1024 else { throw RunError.ioFailed(EIO) }
+                data.append(contentsOf: buffer.prefix(n))
+                output = String(decoding: data, as: UTF8.self)
+                    .replacingOccurrences(of: #"\x1b\[[0-9;?<>:]*[a-zA-Z~]"#, with: "", options: .regularExpression)
+                guard step.matches(output) else { continue }
+                transcript += output + "\n"
+                let written = step.input.withCString { Darwin.write(master, $0, step.input.utf8.count) }
+                guard written == step.input.utf8.count else { throw RunError.ioFailed(EIO) }
+                break
+            }
+        }
+        // Let Ctrl-D shut the CLI down normally before escalating.
+        var event = pollfd(fd: exitFD, events: Int16(POLLIN), revents: 0)
+        _ = poll(&event, 1, 500)
+        return transcript
+    }
+}

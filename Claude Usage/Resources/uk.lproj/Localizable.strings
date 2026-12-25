@@ -1342,8 +1342,7 @@
 "error.gemini_unsupported_account.suggestion" = "Особисті облікові записи, AI Pro та Ultra можуть відстежувати квоту Gemini за допомогою профілю Google Antigravity.";
 "error.gemini_unexpected_response" = "Неочікувана відповідь від служби квот Gemini";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "Використання квоти з кешу";
-"devin.source" = "Використання квоти з кешу · Devin Desktop → Plan Info";
-"devin.unavailable" = "Відкрийте Plan Info у Devin Desktop і оновіть дані тут. Підтримуються лише поточні квоти.";
-"devin.multiple" = "У кеші кілька облікових записів. Неможливо визначити активний.";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "Поточне використання квоти";
+"devin.source" = "Поточне використання квоти · Devin CLI /usage";
+"devin.unavailable" = "Перевірте вхід у Devin CLI, виконайте /usage і повторіть спробу.";

@@ -846,7 +846,7 @@ enum SettingsSection: String, CaseIterable {
         case .cliAccount: return "section.cli_account_title".localized
         case .codexAccount: return "section.codex_account_title".localized
         case .antigravityAccount: return "section.antigravity_account_title".localized
-        case .devinAccount: return "Devin Desktop"
+        case .devinAccount: return "Devin CLI"
         case .museAccount: return "section.muse_account_title".localized
         case .grokAccount: return "section.grok_account_title".localized
         case .geminiAccount: return "section.gemini_account_title".localized
@@ -1086,7 +1086,7 @@ struct ProfileCredentialCardsRow: View {
         case .cliAccount: return "CLI Account"
         case .codexAccount: return "Codex CLI"
         case .antigravityAccount: return "Antigravity CLI"
-        case .devinAccount: return "Devin Desktop"
+        case .devinAccount: return "Devin CLI"
         case .museAccount: return "Muse Code CLI"
         case .grokAccount: return "Grok CLI"
         case .geminiAccount: return "Gemini CLI"

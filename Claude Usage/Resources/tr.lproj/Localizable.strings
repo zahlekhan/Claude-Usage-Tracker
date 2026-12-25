@@ -1338,8 +1338,7 @@
 "error.gemini_unsupported_account.suggestion" = "Kişisel, AI Pro ve Ultra hesaplar Gemini kotasını bir Google Antigravity profiliyle izleyebilir.";
 "error.gemini_unexpected_response" = "Gemini kota hizmetinden beklenmeyen yanıt";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "Önbellekteki kota kullanımı";
-"devin.source" = "Önbellekteki kota kullanımı · Devin Desktop → Plan Info";
-"devin.unavailable" = "Devin Desktop’ta Plan Info bölümünü açıp burada yenileyin. Yalnızca geçerli kotalar desteklenir.";
-"devin.multiple" = "Önbellekte birden fazla hesap var. Etkin hesap belirlenemiyor.";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "Anlık kota kullanımı";
+"devin.source" = "Anlık kota kullanımı · Devin CLI /usage";
+"devin.unavailable" = "Devin CLI oturumunu kontrol edin, /usage çalıştırıp yeniden deneyin.";

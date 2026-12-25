@@ -1327,8 +1327,7 @@
 "error.gemini_unsupported_account.suggestion" = "Las cuentas personales, AI Pro y Ultra pueden controlar la cuota de Gemini con un perfil de Google Antigravity.";
 "error.gemini_unexpected_response" = "Respuesta inesperada del servicio de cuota de Gemini";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "Cuota usada en caché";
-"devin.source" = "Cuota usada en caché · Devin Desktop → Plan Info";
-"devin.unavailable" = "Abre Plan Info en Devin Desktop y actualiza aquí. Solo se admiten cuotas vigentes.";
-"devin.multiple" = "Hay varias cuentas en caché. No se puede identificar la cuenta activa.";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "Cuota usada en vivo";
+"devin.source" = "Cuota usada en vivo · Devin CLI /usage";
+"devin.unavailable" = "Comprueba el inicio de sesión en Devin CLI, ejecuta /usage y vuelve a intentarlo.";

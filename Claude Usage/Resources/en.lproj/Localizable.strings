@@ -1342,8 +1342,7 @@
 "error.gemini_unsupported_account.suggestion" = "Personal, AI Pro and Ultra accounts can track Gemini quota with a Google Antigravity profile.";
 "error.gemini_unexpected_response" = "Unexpected response from the Gemini quota service";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "Cached quota used";
-"devin.source" = "Cached quota used · Devin Desktop → Plan Info";
-"devin.unavailable" = "Open Plan Info in Devin Desktop, then refresh here. Only current quota windows are supported.";
-"devin.multiple" = "Devin Desktop has cached multiple accounts. The tracker cannot identify the active account.";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "Live quota used";
+"devin.source" = "Live quota used · Devin CLI /usage";
+"devin.unavailable" = "Check your Devin CLI login and run /usage in Devin, then retry.";

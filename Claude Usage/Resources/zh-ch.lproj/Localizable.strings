@@ -1332,8 +1332,7 @@
 "error.gemini_unsupported_account.suggestion" = "个人、AI Pro 和 Ultra 账户可以使用 Google Antigravity 配置文件追踪 Gemini 配额。";
 "error.gemini_unexpected_response" = "Gemini 配额服务返回了意外响应";
 
-// Devin Desktop
-"setup.choose_provider.devin_hint" = "缓存的额度使用率";
-"devin.source" = "缓存的额度使用率 · Devin Desktop → Plan Info";
-"devin.unavailable" = "在 Devin Desktop 中打开 Plan Info，然后在此刷新。仅支持当前有效的额度。";
-"devin.multiple" = "缓存了多个账户，无法确定当前账户。";
+// Devin CLI
+"setup.choose_provider.devin_hint" = "实时额度使用率";
+"devin.source" = "实时额度使用率 · Devin CLI /usage";
+"devin.unavailable" = "请检查 Devin CLI 登录状态，运行 /usage 后重试。";
